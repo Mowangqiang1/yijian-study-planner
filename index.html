@@ -633,6 +633,9 @@
     <div style="cursor:pointer; margin-left:12px; padding:6px 12px; background:rgba(255,255,255,0.15); border-radius:8px; font-size:13px;" onclick="logout()" title="退出登录">
       👤 <span id="currentUserDisplay"></span> | 退出
     </div>
+    <div id="adminEntry" class="hidden" style="cursor:pointer; margin-left:8px; padding:6px 12px; background:rgba(255,193,7,0.3); border-radius:8px; font-size:13px;color:#ffd166;" onclick="switchTab('admin')" title="管理员后台">
+      🔒 管理
+    </div>
   </div>
 </div>
 
@@ -644,6 +647,8 @@
   <div class="nav-tab" onclick="switchTab('daily')">🗓️ 日历视图</div>
   <div class="nav-tab" onclick="switchTab('exercises')">📝 练习记录</div>
   <div class="nav-tab" onclick="switchTab('notes')">📌 错题笔记</div>
+  <div class="nav-tab" onclick="switchTab('wrongbook')">❌ 错题本</div>
+  <div class="nav-tab" onclick="switchTab('share')">🔗 分享</div>
   <div class="nav-tab" onclick="switchTab('settings')">⚙️ 设置</div>
 </div>
 
@@ -894,6 +899,57 @@
     </div>
   </div>
 
+  <!-- =============================== ADMIN =============================== -->
+  <div class="tab-panel" id="panel-admin">
+    <div class="plan-section">
+      <div class="section-title">🔒 管理员后台</div>
+      <div class="tip-box">
+        ⚠️ 此页面仅管理员可见。可查看所有注册用户、登录记录和学习统计。
+      </div>
+      
+      <!-- 统计概览 -->
+      <div class="stats-grid" style="margin-bottom:20px;">
+        <div class="stat-card">
+          <div class="stat-value" id="admin-userCount">0</div>
+          <div class="stat-label">总用户数</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="admin-todayLogin">0</div>
+          <div class="stat-label">今日登录</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="admin-totalCheckins">0</div>
+          <div class="stat-label">总打卡数</div>
+        </div>
+      </div>
+      
+      <!-- 用户列表 -->
+      <div style="background:white;border-radius:var(--border-r);padding:16px;margin-bottom:20px;">
+        <div style="font-size:16px;font-weight:600;margin-bottom:12px;">👥 用户列表</div>
+        <div id="adminUserList" style="max-height:400px;overflow-y:auto;">
+          <table style="width:100%;border-collapse:collapse;font-size:14px;">
+            <thead>
+              <tr style="background:var(--gray-50);">
+                <th style="padding:10px;text-align:left;border-bottom:1px solid var(--gray-200);">用户名</th>
+                <th style="padding:10px;text-align:left;border-bottom:1px solid var(--gray-200);">注册时间</th>
+                <th style="padding:10px;text-align:left;border-bottom:1px solid var(--gray-200);">最后登录</th>
+                <th style="padding:10px;text-align:left;border-bottom:1px solid var(--gray-200);">打卡次数</th>
+                <th style="padding:10px;text-align:left;border-bottom:1px solid var(--gray-200);">操作</th>
+              </tr>
+            </thead>
+            <tbody id="adminUserTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+      
+      <!-- 登录日志 -->
+      <div style="background:white;border-radius:var(--border-r);padding:16px;">
+        <div style="font-size:16px;font-weight:600;margin-bottom:12px;">📝 最近登录记录</div>
+        <div id="adminLoginLogs" style="max-height:300px;overflow-y:auto;"></div>
+      </div>
+    </div>
+  </div>
+
   <!-- =============================== SETTINGS =============================== -->
   <div class="tab-panel" id="panel-settings">
     <div class="plan-section">
@@ -910,6 +966,20 @@
         <div>
           <label class="form-label">考试时间</label>
           <input class="form-input" id="setExamDate" type="date" value="2026-09-12">
+        </div>
+        <div>
+          <label class="form-label">⏰ 学习提醒设置</label>
+          <div style="display:flex;gap:12px;align-items:center;margin-top:8px;">
+            <input type="checkbox" id="reminderEnabled" style="width:18px;height:18px;">
+            <span style="font-size:14px;">开启每日学习提醒</span>
+          </div>
+          <div style="margin-top:12px;display:flex;gap:12px;align-items:center;">
+            <span style="font-size:14px;color:var(--gray-600);">提醒时间：</span>
+            <input type="time" id="reminderTime" value="20:00" class="form-input" style="width:120px;padding:8px;">
+          </div>
+          <div style="margin-top:8px;font-size:12px;color:var(--gray-500);">
+            💡 浏览器需保持打开状态才能收到提醒
+          </div>
         </div>
         <div>
           <label class="form-label">薄弱科目（优先强化）</label>
@@ -944,6 +1014,116 @@
       <input type="file" id="importFile" accept=".json" style="display:none" onchange="handleImport(event)">
       <div class="tip-box" style="margin-top:16px;margin-bottom:0">
         💡 数据保存在浏览器本地存储（localStorage）中，<strong>换浏览器或清除缓存后数据将丢失</strong>。建议定期导出备份。
+      </div>
+    </div>
+  </div>
+
+  <!-- =============================== WRONGBOOK =============================== -->
+  <div class="tab-panel" id="panel-wrongbook">
+    <div class="plan-section">
+      <div class="section-title">❌ 错题本</div>
+      <div class="tip-box">
+        📌 记录做错的题目，方便复习巩固。按科目分类，支持标记掌握状态。
+      </div>
+      
+      <!-- 添加错题表单 -->
+      <div class="modal-form" style="margin-bottom:20px;background:var(--gray-50);padding:16px;border-radius:var(--border-r);">
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;">
+          <div>
+            <label class="form-label">科目</label>
+            <select class="form-input" id="wrongSubject">
+              <option value="">选择科目</option>
+              <option value="econ">建设工程经济</option>
+              <option value="law">建设工程法规</option>
+              <option value="pm">项目管理</option>
+              <option value="arch">建筑工程实务</option>
+            </select>
+          </div>
+          <div>
+            <label class="form-label">题型</label>
+            <select class="form-input" id="wrongType">
+              <option value="">选择题型</option>
+              <option value="single">单选题</option>
+              <option value="multi">多选题</option>
+              <option value="case">案例题</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="form-label">题目内容</label>
+          <textarea class="form-input" id="wrongQuestion" rows="2" placeholder="简述题目内容或知识点..."></textarea>
+        </div>
+        <div>
+          <label class="form-label">错误原因 / 正确思路</label>
+          <textarea class="form-input" id="wrongReason" rows="2" placeholder="记录错误原因和正确解法..."></textarea>
+        </div>
+        <div>
+          <button class="btn btn-primary" onclick="addWrongQuestion()">➕ 添加错题</button>
+        </div>
+      </div>
+      
+      <!-- 错题统计 -->
+      <div class="stats-grid" style="margin-bottom:20px;">
+        <div class="stat-card">
+          <div class="stat-value" id="wrong-total">0</div>
+          <div class="stat-label">总错题数</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="wrong-unmastered">0</div>
+          <div class="stat-label">未掌握</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="wrong-mastered">0</div>
+          <div class="stat-label">已掌握</div>
+        </div>
+      </div>
+      
+      <!-- 错题列表 -->
+      <div id="wrongbookList"></div>
+    </div>
+  </div>
+
+  <!-- =============================== SHARE =============================== -->
+  <div class="tab-panel" id="panel-share">
+    <div class="plan-section">
+      <div class="section-title">🔗 分享学习进度</div>
+      <div class="tip-box">
+        📤 生成学习打卡海报或分享链接，与朋友互相监督，共同进步！
+      </div>
+      
+      <!-- 分享卡片预览 -->
+      <div style="background:linear-gradient(135deg,#1a6fc4 0%,#0e4d9e 100%);border-radius:var(--border-r);padding:24px;color:white;margin-bottom:20px;text-align:center;">
+        <div style="font-size:48px;margin-bottom:12px;">📚</div>
+        <div style="font-size:20px;font-weight:700;margin-bottom:8px;">一建备考打卡</div>
+        <div style="font-size:14px;opacity:0.9;margin-bottom:16px;" id="shareUserName">用户</div>
+        <div style="display:flex;justify-content:center;gap:24px;margin-bottom:16px;">
+          <div>
+            <div style="font-size:28px;font-weight:700;" id="shareDays">0</div>
+            <div style="font-size:12px;opacity:0.8;">连续学习</div>
+          </div>
+          <div>
+            <div style="font-size:28px;font-weight:700;" id="shareHours">0</div>
+            <div style="font-size:12px;opacity:0.8;">总学时</div>
+          </div>
+          <div>
+            <div style="font-size:28px;font-weight:700;" id="shareChapters">0</div>
+            <div style="font-size:12px;opacity:0.8;">完成章节</div>
+          </div>
+        </div>
+        <div style="font-size:12px;opacity:0.7;">距离考试还有 <span id="shareExamDays">--</span> 天</div>
+      </div>
+      
+      <!-- 分享按钮 -->
+      <div class="btn-group" style="justify-content:center;">
+        <button class="btn btn-primary" onclick="shareToWeChat()">💬 分享到微信</button>
+        <button class="btn btn-outline" onclick="copyShareText()">📋 复制打卡文字</button>
+        <button class="btn btn-outline" onclick="generateShareImage()">🖼️ 生成分享图片</button>
+      </div>
+      
+      <!-- 分享文字预览 -->
+      <div style="margin-top:20px;padding:16px;background:var(--gray-50);border-radius:var(--border-r);border:1px dashed var(--gray-300);">
+        <div style="font-size:12px;color:var(--gray-500);margin-bottom:8px;">打卡文字预览：</div>
+        <div id="shareTextPreview" style="font-size:14px;color:var(--gray-700);white-space:pre-wrap;"></div>
       </div>
     </div>
   </div>
@@ -1193,8 +1373,14 @@ document.getElementById('modal').addEventListener('click', function(e) {
 //  TAB SWITCHING
 // ============================================================
 function switchTab(tab) {
+  // 检查是否是管理员标签
+  if (tab === 'admin' && !isAdmin()) {
+    toast('无权访问', 'error');
+    return;
+  }
+  
   document.querySelectorAll('.nav-tab').forEach((t, i) => {
-    const tabs = ['dashboard','todayplan','plan','daily','exercises','notes','settings'];
+    const tabs = ['dashboard','todayplan','plan','daily','exercises','notes','wrongbook','share','settings'];
     t.classList.toggle('active', tabs[i] === tab);
   });
   document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
@@ -1202,7 +1388,10 @@ function switchTab(tab) {
   if (tab === 'daily') renderCalendar();
   if (tab === 'exercises') renderExercises();
   if (tab === 'notes') renderNotes();
+  if (tab === 'wrongbook') renderWrongbook();
+  if (tab === 'share') renderShare();
   if (tab === 'settings') loadSettings();
+  if (tab === 'admin') renderAdminPanel();
   if (tab === 'todayplan') { tdCurrentDate = today(); renderTdPlan(tdCurrentDate); }
 }
 
@@ -3048,7 +3237,424 @@ document.addEventListener('DOMContentLoaded', function() {
     document.getElementById('loginPassword').value = remembered.password;
     document.getElementById('rememberMe').checked = true;
   }
+  
+  // 初始化学习提醒
+  initReminder();
 });
+
+// ============================================================
+//  错题本功能
+// ============================================================
+function renderWrongbook() {
+  if (!DATA.wrongbook) DATA.wrongbook = [];
+  const wrongbook = DATA.wrongbook;
+  
+  // 更新统计
+  const total = wrongbook.length;
+  const mastered = wrongbook.filter(w => w.mastered).length;
+  const unmastered = total - mastered;
+  
+  document.getElementById('wrong-total').textContent = total;
+  document.getElementById('wrong-mastered').textContent = mastered;
+  document.getElementById('wrong-unmastered').textContent = unmastered;
+  
+  // 渲染列表
+  const listEl = document.getElementById('wrongbookList');
+  if (wrongbook.length === 0) {
+    listEl.innerHTML = '<div style="text-align:center;padding:40px;color:var(--gray-500);">暂无错题记录，添加你的第一道错题吧！</div>';
+    return;
+  }
+  
+  const subjectNames = { econ: '经济', law: '法规', pm: '管理', arch: '实务' };
+  const typeNames = { single: '单选', multi: '多选', case: '案例' };
+  
+  listEl.innerHTML = wrongbook.map((item, index) => `
+    <div style="background:white;border-radius:var(--border-r);padding:16px;margin-bottom:12px;border-left:4px solid ${item.mastered ? 'var(--success)' : 'var(--danger)'};">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px;">
+        <div style="display:flex;gap:8px;">
+          <span style="background:var(--primary-light);color:var(--primary);padding:2px 8px;border-radius:4px;font-size:12px;">${subjectNames[item.subject] || '其他'}</span>
+          <span style="background:var(--gray-100);color:var(--gray-600);padding:2px 8px;border-radius:4px;font-size:12px;">${typeNames[item.type] || '其他'}</span>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button onclick="toggleWrongMastered(${index})" style="background:${item.mastered ? 'var(--success-light)' : 'var(--warning-light)'};color:${item.mastered ? 'var(--success)' : 'var(--warning)'};border:none;padding:4px 12px;border-radius:6px;font-size:12px;cursor:pointer;">
+            ${item.mastered ? '✓ 已掌握' : '○ 未掌握'}
+          </button>
+          <button onclick="deleteWrongQuestion(${index})" style="background:var(--danger-light);color:var(--danger);border:none;padding:4px 12px;border-radius:6px;font-size:12px;cursor:pointer;">删除</button>
+        </div>
+      </div>
+      <div style="font-size:14px;color:var(--gray-800);margin-bottom:8px;"><strong>题目：</strong>${item.question}</div>
+      <div style="font-size:13px;color:var(--gray-600);background:var(--gray-50);padding:8px;border-radius:6px;"><strong>解析：</strong>${item.reason}</div>
+      <div style="font-size:12px;color:var(--gray-400);margin-top:8px;">${new Date(item.date).toLocaleString()}</div>
+    </div>
+  `).join('');
+}
+
+function addWrongQuestion() {
+  const subject = document.getElementById('wrongSubject').value;
+  const type = document.getElementById('wrongType').value;
+  const question = document.getElementById('wrongQuestion').value.trim();
+  const reason = document.getElementById('wrongReason').value.trim();
+  
+  if (!subject) { toast('请选择科目', 'error'); return; }
+  if (!type) { toast('请选择题型', 'error'); return; }
+  if (!question) { toast('请输入题目内容', 'error'); return; }
+  if (!reason) { toast('请输入错误原因', 'error'); return; }
+  
+  if (!DATA.wrongbook) DATA.wrongbook = [];
+  
+  DATA.wrongbook.unshift({
+    subject,
+    type,
+    question,
+    reason,
+    mastered: false,
+    date: new Date().toISOString()
+  });
+  
+  saveData();
+  renderWrongbook();
+  
+  // 清空表单
+  document.getElementById('wrongSubject').value = '';
+  document.getElementById('wrongType').value = '';
+  document.getElementById('wrongQuestion').value = '';
+  document.getElementById('wrongReason').value = '';
+  
+  toast('错题已添加');
+}
+
+function toggleWrongMastered(index) {
+  if (!DATA.wrongbook) return;
+  DATA.wrongbook[index].mastered = !DATA.wrongbook[index].mastered;
+  saveData();
+  renderWrongbook();
+}
+
+function deleteWrongQuestion(index) {
+  if (!DATA.wrongbook) return;
+  if (confirm('确定删除这道错题吗？')) {
+    DATA.wrongbook.splice(index, 1);
+    saveData();
+    renderWrongbook();
+    toast('已删除');
+  }
+}
+
+// ============================================================
+//  分享功能
+// ============================================================
+function renderShare() {
+  const currentUser = getCurrentUser() || '用户';
+  document.getElementById('shareUserName').textContent = currentUser;
+  
+  // 计算统计数据
+  const streak = calcStreak();
+  const totalHours = Object.values(DATA.checkins || {}).reduce((sum, day) => {
+    return sum + day.reduce((dSum, c) => dSum + (parseFloat(c.hours) || 0), 0);
+  }, 0);
+  const doneChapters = Object.keys(DATA.chapters || {}).filter(k => DATA.chapters[k]).length;
+  const examDays = daysUntil(DATA.settings?.examDate || '2026-09-12');
+  
+  document.getElementById('shareDays').textContent = streak;
+  document.getElementById('shareHours').textContent = Math.round(totalHours);
+  document.getElementById('shareChapters').textContent = doneChapters;
+  document.getElementById('shareExamDays').textContent = examDays;
+  
+  // 生成分享文字
+  const shareText = `📚 一建备考打卡
+
+👤 ${currentUser} 的学习进度：
+✅ 连续学习 ${streak} 天
+⏰ 累计学习 ${Math.round(totalHours)} 小时
+📖 完成 ${doneChapters} 个章节
+📅 距离考试还有 ${examDays} 天
+
+💪 坚持就是胜利，一起加油！
+#一建备考 #学习打卡`;
+  
+  document.getElementById('shareTextPreview').textContent = shareText;
+}
+
+function shareToWeChat() {
+  toast('请截图后分享到微信');
+}
+
+function copyShareText() {
+  const text = document.getElementById('shareTextPreview').textContent;
+  navigator.clipboard.writeText(text).then(() => {
+    toast('打卡文字已复制');
+  }).catch(() => {
+    toast('复制失败，请手动复制');
+  });
+}
+
+function generateShareImage() {
+  toast('请使用浏览器截图功能保存分享图片');
+}
+
+// ============================================================
+//  学习提醒功能
+// ============================================================
+let reminderTimer = null;
+
+function initReminder() {
+  // 检查是否需要显示提醒
+  checkReminder();
+  // 每分钟检查一次
+  reminderTimer = setInterval(checkReminder, 60000);
+}
+
+function checkReminder() {
+  const settings = DATA.settings || {};
+  if (!settings.reminderEnabled) return;
+  
+  const now = new Date();
+  const currentTime = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+  const reminderTime = settings.reminderTime || '20:00';
+  
+  // 只在整点提醒（避免每分钟都提醒）
+  if (currentTime === reminderTime && now.getSeconds() < 10) {
+    showReminderNotification();
+  }
+}
+
+function showReminderNotification() {
+  const userName = DATA.settings?.name || getCurrentUser() || '同学';
+  
+  // 浏览器通知
+  if ('Notification' in window && Notification.permission === 'granted') {
+    new Notification('⏰ 学习提醒', {
+      body: `${userName}，该学习啦！坚持打卡，一建必过！💪`,
+      icon: '📚'
+    });
+  }
+  
+  // 页面内提示
+  toast(`⏰ ${userName}，该学习啦！`, 'warning');
+}
+
+// 请求通知权限
+document.addEventListener('DOMContentLoaded', function() {
+  if ('Notification' in window && Notification.permission === 'default') {
+    Notification.requestPermission();
+  }
+});
+
+// 保存设置时包含提醒设置
+const originalSaveSettings = saveSettings;
+saveSettings = function() {
+  const name = document.getElementById('setName').value.trim();
+  const dailyHours = parseFloat(document.getElementById('setDailyHours').value) || 3;
+  const examDate = document.getElementById('setExamDate').value || '2026-09-12';
+  const reminderEnabled = document.getElementById('reminderEnabled').checked;
+  const reminderTime = document.getElementById('reminderTime').value || '20:00';
+  
+  const weak = [];
+  if (document.getElementById('weak-econ').checked) weak.push('econ');
+  if (document.getElementById('weak-law').checked) weak.push('law');
+  if (document.getElementById('weak-pm').checked) weak.push('pm');
+  if (document.getElementById('weak-arch').checked) weak.push('arch');
+  
+  DATA.settings = { name, dailyHours, examDate, weak, reminderEnabled, reminderTime };
+  saveData();
+  toast('设置已保存');
+  renderDashboard();
+};
+
+// 加载设置时包含提醒设置
+const originalLoadSettings = loadSettings;
+loadSettings = function() {
+  const s = DATA.settings || {};
+  document.getElementById('setName').value = s.name || '';
+  document.getElementById('setDailyHours').value = s.dailyHours || 3;
+  document.getElementById('setExamDate').value = s.examDate || '2026-09-12';
+  document.getElementById('reminderEnabled').checked = s.reminderEnabled || false;
+  document.getElementById('reminderTime').value = s.reminderTime || '20:00';
+  
+  (s.weak || []).forEach(w => {
+    const cb = document.getElementById('weak-' + w);
+    if (cb) cb.checked = true;
+  });
+};
+
+// ============================================================
+//  管理员功能
+// ============================================================
+const ADMIN_USERNAME = 'admin'; // 管理员账号
+
+function isAdmin() {
+  return getCurrentUser() === ADMIN_USERNAME;
+}
+
+function showAdminEntry() {
+  const adminEntry = document.getElementById('adminEntry');
+  if (adminEntry) {
+    adminEntry.classList.toggle('hidden', !isAdmin());
+  }
+}
+
+function renderAdminPanel() {
+  if (!isAdmin()) {
+    toast('无权访问', 'error');
+    switchTab('dashboard');
+    return;
+  }
+  
+  const users = getUsers();
+  const userList = Object.entries(users);
+  
+  // 统计数据
+  document.getElementById('admin-userCount').textContent = userList.length;
+  
+  const today = new Date().toDateString();
+  const todayLogins = (JSON.parse(localStorage.getItem('yijian_login_logs') || '[]')).filter(
+    log => new Date(log.time).toDateString() === today
+  ).length;
+  document.getElementById('admin-todayLogin').textContent = todayLogins;
+  
+  let totalCheckins = 0;
+  userList.forEach(([username, userData]) => {
+    const userDataKey = `yijian_data_${username}`;
+    const userData2 = JSON.parse(localStorage.getItem(userDataKey) || '{}');
+    totalCheckins += Object.keys(userData2.checkins || {}).length;
+  });
+  document.getElementById('admin-totalCheckins').textContent = totalCheckins;
+  
+  // 用户列表
+  const tbody = document.getElementById('adminUserTableBody');
+  tbody.innerHTML = userList.map(([username, user]) => {
+    const userDataKey = `yijian_data_${username}`;
+    const userData = JSON.parse(localStorage.getItem(userDataKey) || '{}');
+    const checkinCount = Object.keys(userData.checkins || {}).length;
+    
+    return `
+      <tr style="border-bottom:1px solid var(--gray-100);">
+        <td style="padding:10px;">${username} ${username === ADMIN_USERNAME ? '<span style="color:var(--warning);font-size:12px;">[管理员]</span>' : ''}</td>
+        <td style="padding:10px;color:var(--gray-500);font-size:13px;">${new Date(user.createdAt).toLocaleDateString()}</td>
+        <td style="padding:10px;color:var(--gray-500);font-size:13px;">${user.lastLogin ? new Date(user.lastLogin).toLocaleString() : '从未登录'}</td>
+        <td style="padding:10px;">${checkinCount}</td>
+        <td style="padding:10px;">
+          <button onclick="viewUserData('${username}')" style="background:var(--primary-light);color:var(--primary);border:none;padding:4px 10px;border-radius:4px;font-size:12px;cursor:pointer;margin-right:4px;">查看</button>
+          ${username !== ADMIN_USERNAME ? `<button onclick="deleteUser('${username}')" style="background:var(--danger-light);color:var(--danger);border:none;padding:4px 10px;border-radius:4px;font-size:12px;cursor:pointer;">删除</button>` : ''}
+        </td>
+      </tr>
+    `;
+  }).join('');
+  
+  // 登录日志
+  const logs = JSON.parse(localStorage.getItem('yijian_login_logs') || '[]');
+  const logsContainer = document.getElementById('adminLoginLogs');
+  logsContainer.innerHTML = logs.slice(-20).reverse().map(log => `
+    <div style="padding:8px 0;border-bottom:1px solid var(--gray-100);font-size:13px;">
+      <span style="color:var(--gray-500);">${new Date(log.time).toLocaleString()}</span>
+      <span style="margin-left:12px;">👤 ${log.username}</span>
+      <span style="margin-left:12px;color:${log.success ? 'var(--success)' : 'var(--danger)'};">${log.success ? '✓ 成功' : '✗ 失败'}</span>
+    </div>
+  `).join('') || '<div style="color:var(--gray-500);padding:20px;text-align:center;">暂无登录记录</div>';
+}
+
+function viewUserData(username) {
+  const userDataKey = `yijian_data_${username}`;
+  const userData = JSON.parse(localStorage.getItem(userDataKey) || '{}');
+  const checkinCount = Object.keys(userData.checkins || {}).length;
+  const noteCount = (userData.notes || []).length;
+  const wrongCount = (userData.wrongbook || []).length;
+  
+  alert(`用户：${username}\n打卡次数：${checkinCount}\n笔记数量：${noteCount}\n错题数量：${wrongCount}`);
+}
+
+function deleteUser(username) {
+  if (!confirm(`确定删除用户 "${username}" 吗？此操作不可恢复！`)) return;
+  
+  const users = getUsers();
+  delete users[username];
+  saveUsers(users);
+  
+  // 删除用户数据
+  localStorage.removeItem(`yijian_data_${username}`);
+  
+  toast(`用户 ${username} 已删除`);
+  renderAdminPanel();
+}
+
+// 记录登录日志
+function addLoginLog(username, success) {
+  const logs = JSON.parse(localStorage.getItem('yijian_login_logs') || '[]');
+  logs.push({ username, success, time: new Date().toISOString() });
+  // 只保留最近100条
+  if (logs.length > 100) logs.shift();
+  localStorage.setItem('yijian_login_logs', JSON.stringify(logs));
+  
+  // 更新用户最后登录时间
+  if (success) {
+    const users = getUsers();
+    if (users[username]) {
+      users[username].lastLogin = new Date().toISOString();
+      saveUsers(users);
+    }
+  }
+}
+
+// 覆盖登录函数以记录日志
+const originalDoLogin = doLogin;
+doLogin = function() {
+  const username = document.getElementById('loginUsername').value.trim();
+  const password = document.getElementById('loginPassword').value;
+  const users = getUsers();
+  
+  if (!users[username]) {
+    addLoginLog(username, false);
+    showInputError('loginUsername', '用户名不存在');
+    return;
+  }
+  
+  if (users[username].password !== password) {
+    addLoginLog(username, false);
+    showInputError('loginPassword', '密码错误');
+    return;
+  }
+  
+  // 登录成功
+  addLoginLog(username, true);
+  
+  const rememberMe = document.getElementById('rememberMe').checked;
+  if (rememberMe) {
+    saveRememberedUser(username, password);
+  } else {
+    clearRememberedUser();
+  }
+  
+  setCurrentUser(username);
+  loadUserData(username);
+  showMainApp();
+  showAdminEntry(); // 显示/隐藏管理员入口
+  toast(`欢迎回来，${username}！`);
+};
+
+// 覆盖显示主应用函数
+const originalShowMainApp = showMainApp;
+showMainApp = function() {
+  document.getElementById('loginPage').classList.add('hidden');
+  document.getElementById('mainApp').classList.remove('hidden');
+  document.body.style.background = '#f0f4f8';
+  
+  const currentUser = getCurrentUser();
+  const userDisplay = document.getElementById('currentUserDisplay');
+  if (userDisplay && currentUser) {
+    userDisplay.textContent = currentUser;
+  }
+  
+  // 显示/隐藏管理员入口
+  showAdminEntry();
+  
+  renderDashboard();
+  renderTodayPlan();
+  renderPlan();
+  renderCalendar();
+  renderExercises();
+  renderNotes();
+  renderSettings();
+};
 </script>
 </body>
 </html>
